@@ -182,7 +182,15 @@ export function SendForm() {
             </ShimmerButton>
             <p className="text-center text-xs leading-relaxed text-ink-soft">
               Your name is never shown. For safety, CareConnect records the IP address and approximate location of each message; only our
-              safety team can see them, and they&apos;re deleted after 90 days. For ages 15+.
+              safety team can see them, and they&apos;re deleted after 90 days. For ages 15+. By sending you agree to the{" "}
+              <Link href="/terms" className="font-bold underline underline-offset-2">
+                terms
+              </Link>{" "}
+              and{" "}
+              <Link href="/privacy" className="font-bold underline underline-offset-2">
+                privacy policy
+              </Link>
+              .
             </p>
             {profile.areaNotice && <p className="text-center text-xs font-bold text-ink-soft">📍 {profile.areaNotice}</p>}
           </form>

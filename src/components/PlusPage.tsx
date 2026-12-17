@@ -137,7 +137,13 @@ export function PlusPage() {
       )}
 
       <ul className="space-y-1 text-center text-xs text-ink-soft">
-        <li>One-off payment through Flutterwave. Nothing renews automatically.</li>
+        <li>
+          One-off payment through Flutterwave. Nothing renews automatically. See the{" "}
+          <Link href="/terms" className="font-bold underline underline-offset-2">
+            terms
+          </Link>
+          .
+        </li>
         <li>For ages {prices?.adultAge ?? 18}+. Plus never reveals who sent a message.</li>
         <li>Areas are estimated from the internet connection and can be wrong.</li>
       </ul>

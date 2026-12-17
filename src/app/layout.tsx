@@ -71,6 +71,15 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
               </a>{" "}
               · Book a doctor online
             </p>
+            <p>
+              <Link href="/privacy" className="font-bold text-primary-700">
+                Privacy
+              </Link>{" "}
+              ·{" "}
+              <Link href="/terms" className="font-bold text-primary-700">
+                Terms
+              </Link>
+            </p>
           </footer>
         </div>
       </body>

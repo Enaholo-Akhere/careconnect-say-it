@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import { GoogleButton } from "@/components/GoogleButton";
 import { ApiError } from "@/lib/api";
@@ -96,7 +97,15 @@ export function SayItSignIn({ onSignedIn }: { onSignedIn: (s: SayItSession) => v
         </p>
       )}
       <p className="text-center text-xs leading-relaxed text-ink-soft">
-        {NOTICE} We record the IP address and approximate location you sign in from. For ages {MIN_AGE}+.
+        {NOTICE} We record the IP address and approximate location you sign in from. For ages {MIN_AGE}+. By continuing you agree to the{" "}
+        <Link href="/terms" className="font-bold underline underline-offset-2">
+          terms
+        </Link>{" "}
+        and{" "}
+        <Link href="/privacy" className="font-bold underline underline-offset-2">
+          privacy policy
+        </Link>
+        .
       </p>
     </div>
   );
