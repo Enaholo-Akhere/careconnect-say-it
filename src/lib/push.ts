@@ -40,8 +40,13 @@ const keyBytes = (base64: string) => {
 const subscription = async (): Promise<PushSubscription> => {
   const permission = await Notification.requestPermission();
   if (permission !== "granted") throw new Error(permission === "denied" ? "denied" : "dismissed");
-  const reg = await worker();
-  if (!reg) throw new Error("unsupported");
+  if (!(await worker())) throw new Error("unsupported");
+  // A just-registered worker is still installing, and the browser refuses to
+  // subscribe until it's active: wait for it.
+  const reg = await Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<never>((_, reject) => setTimeout(() => reject(new Error("Notifications are still getting ready. Please try again.")), 10_000)),
+  ]);
   const { publicKey } = await request<{ publicKey: string | null }>("/push/public-key");
   if (!publicKey) throw new Error("unsupported");
   const key = keyBytes(publicKey);
