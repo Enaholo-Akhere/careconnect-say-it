@@ -2,6 +2,8 @@ import type { Metadata, Viewport } from "next";
 import Link from "next/link";
 import { Manrope } from "next/font/google";
 import { BRAND, DESCRIPTION, GAME_URL, MAIN_SITE_URL, PRODUCT, PRODUCT_NAME, SITE_URL } from "@/lib/site";
+import { THEME_SCRIPT } from "@/lib/theme";
+import { ThemeToggle } from "@/components/ThemeToggle";
 import "./globals.css";
 
 // Self-hosted at build time: no request to Google and no render-blocking stylesheet.
@@ -40,7 +42,12 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en" className={manrope.variable}>
+    // The theme script sets data-theme before React loads, so <html> differs from the server's.
+    <html lang="en" className={manrope.variable} suppressHydrationWarning>
+      <head>
+        {/* Applies the saved light or dark choice before the first paint: no flash of the wrong colours. */}
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+      </head>
       {/* Browser extensions (e.g. Grammarly) add attributes to <body> before React loads. */}
       <body suppressHydrationWarning>
         <div className="flex min-h-[100svh] flex-col bg-gradient-to-b from-secondary-500/10 via-surface to-primary-50">
@@ -53,9 +60,12 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <span className="block text-[11px] font-bold text-ink-soft">by {BRAND}</span>
               </span>
             </Link>
-            <Link href="/inbox" className="rounded-full bg-surface px-4 py-2 text-sm font-bold text-secondary-600 shadow-sm ring-1 ring-secondary-500/20">
-              My inbox
-            </Link>
+            <div className="flex items-center gap-2">
+              <ThemeToggle />
+              <Link href="/inbox" className="rounded-full bg-surface px-4 py-2 text-sm font-bold text-secondary-600 shadow-sm ring-1 ring-secondary-500/20">
+                My inbox
+              </Link>
+            </div>
           </header>
           <main className="mx-auto w-full max-w-xl flex-1 px-5 py-6">{children}</main>
           <footer className="mx-auto w-full max-w-xl space-y-1 px-5 pb-8 text-center text-xs text-ink-soft">

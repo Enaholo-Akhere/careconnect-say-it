@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
-/* Dark mode follows the phone or computer setting. */
-@custom-variant dark (@media (prefers-color-scheme: dark));
+/* Dark mode: set on <html data-theme> by the theme script (the phone's setting unless they picked one). */
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
 
 /* CareConnect brand (same scale as Frontend/src/index.css). 600 is the brand color. */
 @theme {
@@ -84,9 +84,41 @@ body {
  * Dark mode: the light tints become dark ones and text turns light, so the
  * pages need no dark: classes. Brand purple and teal buttons stay as they are;
  * only text in those colours is lightened to stay readable on dark panels.
+ * The choice lives on <html data-theme>, set before the first paint by the
+ * theme script in layout.tsx; without it, the phone's setting applies.
  */
+:root[data-theme="dark"] {
+  --color-surface: #1d1b24;
+  --color-primary-50: #131218;
+  --color-primary-100: #2a2733;
+  --color-primary-200: #3a3646;
+  --color-primary-300: #4a4558;
+  --color-ink: #f3f1f8;
+  --color-ink-soft: #b9b5c6;
+  color-scheme: dark;
+}
+:root[data-theme="dark"] .text-secondary-600 {
+  color: #b39bff;
+}
+:root[data-theme="dark"] .text-primary-700 {
+  color: #6fd3c8;
+}
+:root[data-theme="dark"] .bg-red-50 {
+  background-color: rgb(239 68 68 / 0.14);
+}
+:root[data-theme="dark"] .text-red-700,
+:root[data-theme="dark"] .text-red-600 {
+  color: #fca5a5;
+}
+:root[data-theme="dark"] .border-red-200 {
+  border-color: rgb(239 68 68 / 0.4);
+}
+:root[data-theme="light"] {
+  color-scheme: light;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme]) {
     --color-surface: #1d1b24;
     --color-primary-50: #131218;
     --color-primary-100: #2a2733;
@@ -94,21 +126,22 @@ body {
     --color-primary-300: #4a4558;
     --color-ink: #f3f1f8;
     --color-ink-soft: #b9b5c6;
+    color-scheme: dark;
   }
-  .text-secondary-600 {
+  :root:not([data-theme]) .text-secondary-600 {
     color: #b39bff;
   }
-  .text-primary-700 {
+  :root:not([data-theme]) .text-primary-700 {
     color: #6fd3c8;
   }
-  .bg-red-50 {
+  :root:not([data-theme]) .bg-red-50 {
     background-color: rgb(239 68 68 / 0.14);
   }
-  .text-red-700,
-  .text-red-600 {
+  :root:not([data-theme]) .text-red-700,
+  :root:not([data-theme]) .text-red-600 {
     color: #fca5a5;
   }
-  .border-red-200 {
+  :root:not([data-theme]) .border-red-200 {
     border-color: rgb(239 68 68 / 0.4);
   }
 }

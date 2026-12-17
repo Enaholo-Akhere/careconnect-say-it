@@ -19,6 +19,7 @@ import { SayItSignIn } from "./SayItSignIn";
 import { NotifyButton } from "./NotifyButton";
 import { currentEndpoint, pushBlocker, pushFlag, setPushFlag } from "@/lib/push";
 import { showUnread } from "@/lib/badge";
+import { ThemeChoicePicker } from "./ThemeToggle";
 
 const ago = (iso: string) => {
   const s = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
@@ -529,6 +530,7 @@ function Settings({ profile, onSaved, onSignOut }: { profile: SayItProfile; onSa
         onChange={(v) => save({ reminders: v })}
       />
       <NotifyButton id="owner" label="Notify me on this device" on={ownerPushOn} off={ownerPushOff} />
+      <ThemeChoicePicker />
       {msg && (
         <p className={`text-sm ${msg.ok ? "text-primary-700" : "text-red-600"}`} role="status">
           {msg.text}
