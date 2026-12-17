@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { BorderBeam } from "@/components/ui/border-beam";
 import { BlurFade } from "@/components/ui/blur-fade";
@@ -10,7 +11,8 @@ import { getSayItSession, type SayItProfile } from "@/lib/session";
 const PERKS = [
   ["💬", "Unlimited replies", "Free chats stop at a few messages each. With Plus, every chat keeps going, for you and your friends."],
   ["📍", "Approximate area", "See roughly which state a message came from, like “≈ Lagos, Nigeria”. Never the exact place, never who sent it."],
-  ["🎨", "Premium card themes", "Sunset, Ocean and Midnight gold for your WhatsApp Status cards."],
+  ["👀", "Link visits", "See how many people opened your link this week and this month."],
+  ["🎨", "6 premium card themes", "Sunset, Ocean, Midnight gold, Rose, Forest and Aurora for your WhatsApp Status cards."],
   ["📌", "Pin favourites", "Keep the messages you love at the top of your inbox."],
 ] as const;
 
@@ -20,6 +22,8 @@ export function PlusPage() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // From the "Plus ends soon" reminder.
+  const renew = useSearchParams().get("renew") === "1";
 
   useEffect(() => {
     const s = getSayItSession();
@@ -46,6 +50,10 @@ export function PlusPage() {
   };
 
   const passes = prices?.products.filter((p) => p.id !== "unlock") ?? [];
+  // The 30-day pass against buying 7-day passes for the same days.
+  const week = passes.find((p) => p.id === "plus7");
+  const saving = (p: { id: string; amount: number; days: number }) =>
+    week && p.id !== week.id ? Math.round((1 - p.amount / ((week.amount / week.days) * p.days)) * 100) : 0;
   const active = profile?.plus?.active;
   const tooYoung = profile?.plus && !profile.plus.canBuy;
 
@@ -54,7 +62,7 @@ export function PlusPage() {
       <BlurFade blur="0px">
         <section className="space-y-3 pt-2 text-center">
           <p className="mx-auto w-fit rounded-full bg-accent/25 px-4 py-1.5 text-xs font-black tracking-widest text-ink uppercase">Say It Plus ✨</p>
-          <h1 className="text-4xl leading-tight font-black text-ink">Keep the kind words flowing</h1>
+          <h1 className="text-4xl leading-tight font-black text-ink">{renew ? "Renew your Plus" : "Keep the kind words flowing"}</h1>
           <p className="text-ink-soft">
             Free chats allow {prices?.freeMessagesPerSide ?? 2} messages each side. Plus makes every chat unlimited, with a few extras.
           </p>
@@ -68,7 +76,7 @@ export function PlusPage() {
 
       <ul className="grid gap-3">
         {PERKS.map(([icon, title, text]) => (
-          <li key={title} className="flex gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-primary-100">
+          <li key={title} className="flex gap-3 rounded-3xl bg-surface p-4 shadow-sm ring-1 ring-primary-100">
             <span className="text-2xl" aria-hidden>
               {icon}
             </span>
@@ -85,9 +93,13 @@ export function PlusPage() {
         {passes.map((p) => {
           const best = p.id === "plus30";
           return (
-            <div key={p.id} className={`relative overflow-hidden rounded-3xl bg-white p-5 text-center shadow-lg ${best ? "" : "ring-1 ring-primary-100"}`}>
+            <div key={p.id} className={`relative overflow-hidden rounded-3xl bg-surface p-5 text-center shadow-lg ${best ? "" : "ring-1 ring-primary-100"}`}>
               {best && <BorderBeam size={90} duration={7} colorFrom="#feb60d" colorTo="#7f52f5" borderWidth={2} />}
-              {best && <p className="mb-1 text-[11px] font-black tracking-widest text-secondary-600 uppercase">Best value</p>}
+              {best && (
+                <p className="mb-1 text-[11px] font-black tracking-widest text-secondary-600 uppercase">
+                  Best value{saving(p) > 0 ? ` · save ${saving(p)}%` : ""}
+                </p>
+              )}
               <p className="text-sm font-bold text-ink-soft">{p.days} days</p>
               <p className="text-3xl font-black text-ink">{naira(p.amount)}</p>
               <p className="mt-1 text-xs text-ink-soft">≈ {naira(Math.round(p.amount / p.days))} a day</p>

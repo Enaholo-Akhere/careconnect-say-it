@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ApiError } from "@/lib/api";
 import {
-  blockThread, deleteThread, getInbox, getMe, getThread, ownerPushOff, ownerPushOn, pinThread, replyAsOwner, reportThread, signOut, updateMe,
-  type InboxThread, type Invites, type Message, type OwnerThread,
+  blockThread, deleteAccount, deleteThread, getInbox, getMe, getThread, markShared, ownerPushOff, ownerPushOn, pinThread, replyAsOwner, reportThread,
+  signOut, updateMe, type InboxThread, type Invites, type Message, type OwnerThread, type Visits,
 } from "@/lib/sayitApi";
 import { getSayItSession, type SayItProfile, type SayItSession } from "@/lib/session";
 import { PROMPTS } from "@/lib/prompts";
@@ -18,6 +18,7 @@ import { CardPanel } from "./CardPanel";
 import { SayItSignIn } from "./SayItSignIn";
 import { NotifyButton } from "./NotifyButton";
 import { currentEndpoint, pushBlocker, pushFlag, setPushFlag } from "@/lib/push";
+import { showUnread } from "@/lib/badge";
 
 const ago = (iso: string) => {
   const s = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
@@ -41,7 +42,7 @@ export function InboxApp() {
   if (!session) {
     return (
       <BlurFade blur="0px">
-        <div className="space-y-5 rounded-[2rem] bg-white p-7 text-center shadow-xl ring-1 ring-primary-100">
+        <div className="space-y-5 rounded-[2rem] bg-surface p-7 text-center shadow-xl ring-1 ring-primary-100">
           <p className="text-5xl" aria-hidden>
             💌
           </p>
@@ -66,6 +67,7 @@ export function InboxApp() {
           setPushFlag("owner", false);
         }
         signOut();
+        showUnread(0);
         setSession(null);
       }}
     />
@@ -75,6 +77,7 @@ export function InboxApp() {
 function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: () => void }) {
   const [profile, setProfile] = useState<SayItProfile>(session.profile);
   const [invites, setInvites] = useState<Invites | null>(null);
+  const [visits, setVisits] = useState<Visits | null>(null);
   const [threads, setThreads] = useState<InboxThread[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -92,6 +95,8 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
       const [me, box] = await Promise.all([getMe(), getInbox()]);
       setProfile(me);
       setInvites(me.invites ?? null);
+      setVisits(me.visits ?? null);
+      showUnread(me.unread);
       setThreads(box.threads);
       setError(null);
     } catch (e) {
@@ -118,6 +123,7 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(link);
+      markShared("copy");
       setCopied(true);
       setTimeout(() => setCopied(false), 1800);
     } catch {
@@ -149,7 +155,7 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
               <p className="text-xs font-bold tracking-widest text-white/70 uppercase">Your Say It link</p>
               <h1 className="mt-1 text-2xl font-black">Hi {profile.displayName} 👋</h1>
               {profile.plus?.active && profile.plus.until && (
-                <p className="mt-2 w-fit rounded-full bg-accent px-3 py-1 text-xs font-black text-ink">
+                <p className="mt-2 w-fit rounded-full bg-accent px-3 py-1 text-xs font-black text-primary-950">
                   ✨ Plus until {new Date(profile.plus.until).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
                 </p>
               )}
@@ -159,17 +165,18 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
             </button>
           </div>
           <p className="rounded-2xl bg-white/15 px-4 py-3 font-bold break-all">{link.replace(/^https?:\/\//, "")}</p>
-          {profile.paused && <p className="rounded-2xl bg-accent px-4 py-2 text-sm font-bold text-ink">Paused: nobody can send you messages until you turn this back on.</p>}
+          {profile.paused && <p className="rounded-2xl bg-accent px-4 py-2 text-sm font-bold text-primary-950">Paused: nobody can send you messages until you turn this back on.</p>}
           <div className="grid grid-cols-2 gap-2">
             <a
               href={whatsappLinkFor(profile.handle)}
               target="_blank"
               rel="noopener noreferrer"
+              onClick={() => markShared("whatsapp")}
               className="rounded-full bg-[#25D366] px-4 py-3 text-center text-sm font-extrabold text-white"
             >
               Share on WhatsApp
             </a>
-            <button type="button" onClick={copy} className="rounded-full bg-white px-4 py-3 text-sm font-extrabold text-secondary-600">
+            <button type="button" onClick={copy} className="rounded-full bg-surface px-4 py-3 text-sm font-extrabold text-secondary-600">
               {copied ? "Copied ✓" : "Copy link"}
             </button>
           </div>
@@ -181,28 +188,55 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
       {!profile.plus?.active && profile.plus?.canBuy && (
         <Link
           href="/plus"
-          className="flex items-center gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-accent/60 transition hover:ring-accent"
+          className="flex items-center gap-3 rounded-3xl bg-surface p-4 shadow-sm ring-1 ring-accent/60 transition hover:ring-accent"
         >
           <span className="text-2xl" aria-hidden>
             ✨
           </span>
           <span className="min-w-0 flex-1">
             <span className="block font-black text-ink">Say It Plus</span>
-            <span className="block text-sm text-ink-soft">Unlimited replies, approximate area, card themes</span>
+            <span className="block text-sm text-ink-soft">Unlimited replies, link visits, approximate area, card themes</span>
           </span>
           <span className="font-black text-secondary-600">→</span>
         </Link>
       )}
 
+      {profile.plus?.active && visits ? (
+        <section className="flex items-center gap-3 rounded-3xl bg-surface p-4 shadow-sm ring-1 ring-primary-100" aria-label="Link visits">
+          <span className="text-2xl" aria-hidden>
+            👀
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-black text-ink">
+              {visits.week === 1 ? "1 visit" : `${visits.week.toLocaleString()} visits`} to your link this week
+            </span>
+            <span className="block text-sm text-ink-soft">{visits.month.toLocaleString()} in the last 30 days. Share it again to get more.</span>
+          </span>
+        </section>
+      ) : (
+        !profile.plus?.active &&
+        profile.plus?.canBuy && (
+          <Link href="/plus" className="flex items-center gap-3 rounded-3xl bg-surface p-4 shadow-sm ring-1 ring-primary-100">
+            <span className="text-2xl" aria-hidden>
+              👀
+            </span>
+            <span className="min-w-0 flex-1 text-sm text-ink-soft">
+              <span className="font-black text-ink">How many people open your link?</span> See it with Plus.
+            </span>
+            <span className="font-black text-secondary-600">→</span>
+          </Link>
+        )
+      )}
+
       {askPush && !settings && (
-        <section className="space-y-2 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-primary-100" aria-label="Notifications">
+        <section className="space-y-2 rounded-3xl bg-surface p-4 shadow-sm ring-1 ring-primary-100" aria-label="Notifications">
           <NotifyButton id="owner" label="🔔 Notify me when messages arrive" on={ownerPushOn} off={ownerPushOff} />
           <p className="text-xs text-ink-soft">We never show the message or who sent it in the notification.</p>
         </section>
       )}
 
       {invites && !invites.rewarded && profile.plus?.canBuy && (
-        <section className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-primary-100" aria-label="Invite friends">
+        <section className="rounded-3xl bg-surface p-4 shadow-sm ring-1 ring-primary-100" aria-label="Invite friends">
           <p className="font-black text-ink">
             🎁 Invite {invites.needed} friends, get {invites.rewardDays} days of Plus free
           </p>
@@ -230,7 +264,7 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
         {threads === null ? (
           <p className="py-8 text-center text-ink-soft">Loading your messages…</p>
         ) : threads.length === 0 ? (
-          <div className="rounded-[2rem] bg-white p-8 text-center ring-1 ring-primary-100">
+          <div className="rounded-[2rem] bg-surface p-8 text-center ring-1 ring-primary-100">
             <p className="text-4xl" aria-hidden>
               📭
             </p>
@@ -244,7 +278,7 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
                 <button
                   type="button"
                   onClick={() => setOpenId(t.id)}
-                  className="flex w-full items-center gap-3 rounded-3xl bg-white p-4 text-left shadow-sm ring-1 ring-primary-100 transition hover:ring-secondary-500/40"
+                  className="flex w-full items-center gap-3 rounded-3xl bg-surface p-4 text-left shadow-sm ring-1 ring-primary-100 transition hover:ring-secondary-500/40"
                 >
                   <span className="grid size-12 shrink-0 place-items-center rounded-full bg-secondary-500/15 text-2xl" aria-hidden>
                     {t.unread ? "💌" : "✉️"}
@@ -329,7 +363,7 @@ function ThreadView({ id, handle, plus, canBuy, onBack }: { id: string; handle: 
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <button type="button" onClick={onBack} className="rounded-full bg-white px-4 py-2 text-sm font-bold text-ink shadow-sm ring-1 ring-primary-100">
+        <button type="button" onClick={onBack} className="rounded-full bg-surface px-4 py-2 text-sm font-bold text-ink shadow-sm ring-1 ring-primary-100">
           ← Inbox
         </button>
         {firstFromSender && (
@@ -398,7 +432,7 @@ function ThreadView({ id, handle, plus, canBuy, onBack }: { id: string; handle: 
       </div>
 
       {confirm && (
-        <div className="space-y-3 rounded-3xl bg-white p-5 shadow-lg ring-1 ring-primary-100" role="alertdialog" aria-label="Confirm">
+        <div className="space-y-3 rounded-3xl bg-surface p-5 shadow-lg ring-1 ring-primary-100" role="alertdialog" aria-label="Confirm">
           <p className="font-bold text-ink">
             {confirm === "delete" && "Delete this conversation? You won't see it again."}
             {confirm === "block" && "Block this sender? They won't be able to message you again, and this conversation is removed."}
@@ -451,7 +485,7 @@ function Settings({ profile, onSaved, onSignOut }: { profile: SayItProfile; onSa
   };
 
   return (
-    <section className="space-y-4 rounded-[2rem] bg-white p-6 shadow-lg ring-1 ring-primary-100" aria-label="Settings">
+    <section className="space-y-4 rounded-[2rem] bg-surface p-6 shadow-lg ring-1 ring-primary-100" aria-label="Settings">
       <label className="block">
         <span className="mb-1 block text-xs font-bold tracking-wider text-ink-soft uppercase">Your link</span>
         <div className="flex gap-2">
@@ -480,7 +514,7 @@ function Settings({ profile, onSaved, onSignOut }: { profile: SayItProfile; onSa
             setPrompt(e.target.value);
             void save({ prompt: e.target.value });
           }}
-          className="w-full rounded-2xl border border-primary-200 bg-white px-3 py-3 text-base outline-none focus:border-secondary-500"
+          className="w-full rounded-2xl border border-primary-200 bg-surface px-3 py-3 text-base outline-none focus:border-secondary-500"
         >
           {[...new Set([profile.prompt, ...PROMPTS])].map((p) => (
             <option key={p}>{p}</option>
@@ -489,6 +523,11 @@ function Settings({ profile, onSaved, onSignOut }: { profile: SayItProfile; onSa
       </label>
       <Toggle label="Receive new messages" checked={!profile.paused} onChange={(v) => save({ paused: !v })} />
       <Toggle label="Email me when messages arrive" checked={profile.emailAlerts} onChange={(v) => save({ emailAlerts: v })} />
+      <Toggle
+        label="Reminders to share my link and renew Plus"
+        checked={profile.reminders !== false}
+        onChange={(v) => save({ reminders: v })}
+      />
       <NotifyButton id="owner" label="Notify me on this device" on={ownerPushOn} off={ownerPushOff} />
       {msg && (
         <p className={`text-sm ${msg.ok ? "text-primary-700" : "text-red-600"}`} role="status">
@@ -503,7 +542,92 @@ function Settings({ profile, onSaved, onSignOut }: { profile: SayItProfile; onSa
           Sign out
         </button>
       </div>
+      <DeleteAccount onDeleted={onSignOut} />
     </section>
+  );
+}
+
+/** Deletes the Say It account after they type DELETE. */
+function DeleteAccount({ onDeleted }: { onDeleted: () => void }) {
+  const [open, setOpen] = useState(false);
+  const [typed, setTyped] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  if (!open) {
+    return (
+      <button type="button" onClick={() => setOpen(true)} className="w-full text-center text-sm font-bold text-red-600">
+        Delete my Say It account
+      </button>
+    );
+  }
+
+  const remove = async () => {
+    setBusy(true);
+    setError(null);
+    try {
+      // Stop this device's notifications first, while still signed in.
+      if (pushFlag("owner")) {
+        const endpoint = await currentEndpoint().catch(() => null);
+        if (endpoint) await ownerPushOff(endpoint).catch(() => undefined);
+        setPushFlag("owner", false);
+      }
+      await deleteAccount();
+      onDeleted();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't delete your account. Please try again.");
+      setBusy(false);
+    }
+  };
+
+  return (
+    <div className="space-y-3 rounded-3xl bg-red-50 p-4" role="alertdialog" aria-labelledby="delete-title">
+      <p id="delete-title" className="font-black text-red-700">
+        Delete your Say It account?
+      </p>
+      <ul className="list-disc space-y-1 pl-5 text-sm text-red-700">
+        <li>Your link stops working and someone else can take it.</li>
+        <li>All your messages and conversations are deleted. This can&apos;t be undone.</li>
+        <li>Plus time you have left is lost.</li>
+        <li>Conversations you reported stay with our safety team until they&apos;re reviewed. Payment records keep only the amount and date.</li>
+        <li>Your CareConnect sign-in and health-tips emails are separate: unsubscribe from any email to stop those.</li>
+      </ul>
+      <label className="block">
+        <span className="mb-1 block text-sm font-bold text-red-700">Type DELETE to confirm</span>
+        <input
+          value={typed}
+          onChange={(e) => setTyped(e.target.value)}
+          autoCapitalize="characters"
+          autoComplete="off"
+          className="w-full rounded-2xl border border-red-200 bg-surface px-3 py-2.5 text-base text-ink outline-none focus:border-red-500"
+        />
+      </label>
+      {error && (
+        <p className="text-sm text-red-700" role="alert">
+          {error}
+        </p>
+      )}
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            setOpen(false);
+            setTyped("");
+          }}
+          className="flex-1 rounded-full bg-surface px-4 py-3 font-bold text-ink"
+        >
+          Keep my account
+        </button>
+        <button
+          type="button"
+          disabled={busy || typed.trim().toUpperCase() !== "DELETE"}
+          onClick={remove}
+          className="flex-1 rounded-full bg-red-600 px-4 py-3 font-extrabold text-white disabled:opacity-40"
+        >
+          {busy ? "Deleting…" : "Delete forever"}
+        </button>
+      </div>
+    </div>
   );
 }
 

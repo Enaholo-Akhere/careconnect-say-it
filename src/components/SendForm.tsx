@@ -54,7 +54,7 @@ export function SendForm() {
 
   if (missing) {
     return (
-      <div className="space-y-4 rounded-[2rem] bg-white p-8 text-center shadow-xl ring-1 ring-primary-100">
+      <div className="space-y-4 rounded-[2rem] bg-surface p-8 text-center shadow-xl ring-1 ring-primary-100">
         <p className="text-5xl" aria-hidden>
           🔍
         </p>
@@ -70,7 +70,7 @@ export function SendForm() {
   if (sentKey) {
     return (
       <BlurFade blur="0px">
-        <div className="space-y-5 rounded-[2rem] bg-white p-8 text-center shadow-xl ring-1 ring-primary-100">
+        <div className="space-y-5 rounded-[2rem] bg-surface p-8 text-center shadow-xl ring-1 ring-primary-100">
           <p className="text-6xl" aria-hidden>
             💜
           </p>
@@ -81,9 +81,10 @@ export function SendForm() {
               phone under “Conversations you started”.
             </p>
           </div>
-          <Link href={`/t/${sentKey}`} className="block rounded-full bg-white px-6 py-3.5 font-extrabold text-secondary-600 ring-1 ring-secondary-500/30">
+          <Link href={`/t/${sentKey}`} className="block rounded-full bg-surface px-6 py-3.5 font-extrabold text-secondary-600 ring-1 ring-secondary-500/30">
             Follow the conversation
           </Link>
+          <p className="text-sm font-bold text-ink">Your turn: let your friends tell you what they love about you.</p>
           <ShimmerButton
             onClick={() => {
               // Credits this friend if they go on to make their own link.
@@ -112,7 +113,7 @@ export function SendForm() {
 
   return (
     <BlurFade blur="0px">
-      <div className="space-y-5 rounded-[2rem] bg-white p-6 shadow-xl ring-1 ring-primary-100 sm:p-8">
+      <div className="space-y-5 rounded-[2rem] bg-surface p-6 shadow-xl ring-1 ring-primary-100 sm:p-8">
         <div className="text-center">
           <p className="text-5xl" aria-hidden>
             💌
@@ -157,7 +158,7 @@ export function SendForm() {
                 rows={5}
                 maxLength={MAX}
                 placeholder={prompt ? `${prompt}…` : "Write something kind…"}
-                className="w-full resize-none rounded-3xl border border-primary-200 bg-white px-4 py-3 text-base text-ink outline-none focus:border-secondary-500 focus:ring-4 focus:ring-secondary-500/15"
+                className="w-full resize-none rounded-3xl border border-primary-200 bg-surface px-4 py-3 text-base text-ink outline-none focus:border-secondary-500 focus:ring-4 focus:ring-secondary-500/15"
               />
               <span className="mt-1 flex justify-between px-2 text-xs text-ink-soft">
                 <span>Kind words only · no phone numbers or links</span>

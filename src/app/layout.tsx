@@ -32,7 +32,10 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   viewportFit: "cover",
-  themeColor: "#7f52f5",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#7f52f5" },
+    { media: "(prefers-color-scheme: dark)", color: "#131218" },
+  ],
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
@@ -40,7 +43,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
     <html lang="en" className={manrope.variable}>
       {/* Browser extensions (e.g. Grammarly) add attributes to <body> before React loads. */}
       <body suppressHydrationWarning>
-        <div className="flex min-h-[100svh] flex-col bg-gradient-to-b from-secondary-500/10 via-white to-primary-50">
+        <div className="flex min-h-[100svh] flex-col bg-gradient-to-b from-secondary-500/10 via-surface to-primary-50">
           <header className="mx-auto flex w-full max-w-xl items-center justify-between px-5 pt-[max(env(safe-area-inset-top),1rem)] pb-2">
             <Link href="/" className="flex items-center gap-2.5 text-ink" aria-label={`${PRODUCT} by ${BRAND}, home`}>
               {/* eslint-disable-next-line @next/next/no-img-element -- a tiny static SVG */}
@@ -50,7 +53,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
                 <span className="block text-[11px] font-bold text-ink-soft">by {BRAND}</span>
               </span>
             </Link>
-            <Link href="/inbox" className="rounded-full bg-white px-4 py-2 text-sm font-bold text-secondary-600 shadow-sm ring-1 ring-secondary-500/20">
+            <Link href="/inbox" className="rounded-full bg-surface px-4 py-2 text-sm font-bold text-secondary-600 shadow-sm ring-1 ring-secondary-500/20">
               My inbox
             </Link>
           </header>

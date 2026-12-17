@@ -2,7 +2,7 @@ import Link from "next/link";
 
 export default function NotFound() {
   return (
-    <div className="space-y-4 rounded-[2rem] bg-white p-8 text-center shadow-xl ring-1 ring-primary-100">
+    <div className="space-y-4 rounded-[2rem] bg-surface p-8 text-center shadow-xl ring-1 ring-primary-100">
       <p className="text-5xl" aria-hidden>
         🔍
       </p>

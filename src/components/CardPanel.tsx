@@ -5,6 +5,7 @@ import { ShimmerButton } from "@/components/ui/shimmer-button";
 import Link from "next/link";
 import { randomTip } from "@/lib/healthTips";
 import { CARD_THEMES } from "@/lib/card";
+import { markShared } from "@/lib/sayitApi";
 
 /** Preview of a message as a WhatsApp Status card, with share and download. */
 export function CardPanel({
@@ -58,6 +59,7 @@ export function CardPanel({
     if (!canvasRef.current) return;
     const { shareSayItCard } = await import("@/lib/card");
     const r = await shareSayItCard(canvasRef.current, handle, tip);
+    if (r !== "cancelled") markShared("card");
     setStatus(
       r === "shared" ? "Shared! Pick WhatsApp → My Status to post it." : r === "downloaded" ? "Image saved. Post it to your Status from your gallery." : null,
     );
@@ -66,12 +68,13 @@ export function CardPanel({
     if (!canvasRef.current) return;
     const { downloadSayItCard } = await import("@/lib/card");
     await downloadSayItCard(canvasRef.current, handle);
+    markShared("card");
     setStatus("Image saved.");
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 p-0 backdrop-blur-sm sm:items-center sm:p-6" role="dialog" aria-modal aria-label="Share this message as a card">
-      <div className="max-h-[100svh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-[2rem] bg-white p-6 shadow-2xl sm:rounded-[2rem]">
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-0 backdrop-blur-sm sm:items-center sm:p-6" role="dialog" aria-modal aria-label="Share this message as a card">
+      <div className="max-h-[100svh] w-full max-w-md space-y-4 overflow-y-auto rounded-t-[2rem] bg-surface p-6 shadow-2xl sm:rounded-[2rem]">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-black text-ink">Share as a card</h2>
           <button type="button" onClick={onClose} className="grid size-10 place-items-center rounded-full bg-primary-50 text-ink" aria-label="Close">
@@ -86,7 +89,7 @@ export function CardPanel({
             aria-label="Card preview"
           />
         </div>
-        <div className="flex items-center justify-center gap-2" role="radiogroup" aria-label="Card theme">
+        <div className="flex flex-wrap items-center justify-center gap-2" role="radiogroup" aria-label="Card theme">
           {CARD_THEMES.map((t) => {
             const lockedTheme = t.plus && !plus;
             return (
@@ -99,7 +102,7 @@ export function CardPanel({
                 title={lockedTheme ? `${t.name}: Say It Plus` : t.name}
                 disabled={lockedTheme}
                 onClick={() => setTheme(t.id)}
-                className={`relative size-10 rounded-full ring-offset-2 transition ${theme === t.id ? "ring-2 ring-secondary-600" : ""} ${lockedTheme ? "opacity-45" : ""}`}
+                className={`relative size-9 rounded-full ring-offset-2 ring-offset-surface transition ${theme === t.id ? "ring-2 ring-secondary-600" : ""} ${lockedTheme ? "opacity-45" : ""}`}
                 style={{ background: `linear-gradient(135deg, ${t.stops.join(", ")})` }}
               >
                 {lockedTheme && (
@@ -142,7 +145,7 @@ export function CardPanel({
           type="button"
           onClick={download}
           disabled={!ready}
-          className="w-full rounded-full bg-white px-4 py-3 text-sm font-extrabold text-secondary-600 ring-1 ring-secondary-500/30"
+          className="w-full rounded-full bg-surface px-4 py-3 text-sm font-extrabold text-secondary-600 ring-1 ring-secondary-500/30"
         >
           Download image
         </button>

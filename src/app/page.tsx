@@ -53,7 +53,7 @@ export default function Page() {
         </h2>
         <ol className="grid gap-3 sm:grid-cols-2">
           {STEPS.map(([emoji, title, text]) => (
-            <li key={title} className="rounded-3xl bg-white p-5 shadow-sm ring-1 ring-primary-100">
+            <li key={title} className="rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-primary-100">
               <p className="text-3xl" aria-hidden>
                 {emoji}
               </p>
@@ -64,7 +64,7 @@ export default function Page() {
         </ol>
       </section>
 
-      <section aria-labelledby="safe-title" className="space-y-2 rounded-3xl bg-white p-6 shadow-sm ring-1 ring-primary-100">
+      <section aria-labelledby="safe-title" className="space-y-2 rounded-3xl bg-surface p-6 shadow-sm ring-1 ring-primary-100">
         <h2 id="safe-title" className="text-xl font-black text-ink">
           Safe by design
         </h2>

@@ -1,6 +1,7 @@
 @import "tailwindcss";
 
-@custom-variant dark (&:is(.dark *));
+/* Dark mode follows the phone or computer setting. */
+@custom-variant dark (@media (prefers-color-scheme: dark));
 
 /* CareConnect brand (same scale as Frontend/src/index.css). 600 is the brand color. */
 @theme {
@@ -20,6 +21,8 @@
   --color-secondary-600: #7f52f5;
 
   --color-accent: #feb60d;
+  /* Cards and panels. */
+  --color-surface: #ffffff;
   --color-ink: #1b1a1e;
   --color-ink-soft: #4e545f;
 }
@@ -62,6 +65,7 @@
   }}
 
 html {
+  color-scheme: light dark;
   -webkit-tap-highlight-color: transparent;
   scroll-behavior: smooth;
 }
@@ -74,5 +78,37 @@ body {
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
+  }
+}
+/*
+ * Dark mode: the light tints become dark ones and text turns light, so the
+ * pages need no dark: classes. Brand purple and teal buttons stay as they are;
+ * only text in those colours is lightened to stay readable on dark panels.
+ */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-surface: #1d1b24;
+    --color-primary-50: #131218;
+    --color-primary-100: #2a2733;
+    --color-primary-200: #3a3646;
+    --color-primary-300: #4a4558;
+    --color-ink: #f3f1f8;
+    --color-ink-soft: #b9b5c6;
+  }
+  .text-secondary-600 {
+    color: #b39bff;
+  }
+  .text-primary-700 {
+    color: #6fd3c8;
+  }
+  .bg-red-50 {
+    background-color: rgb(239 68 68 / 0.14);
+  }
+  .text-red-700,
+  .text-red-600 {
+    color: #fca5a5;
+  }
+  .border-red-200 {
+    border-color: rgb(239 68 68 / 0.4);
   }
 }

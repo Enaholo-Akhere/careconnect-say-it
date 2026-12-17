@@ -75,7 +75,7 @@ export function Chat({
             <li key={m.id} className={`flex ${mine ? "justify-end" : "justify-start"}`}>
               <div
                 className={`max-w-[85%] rounded-3xl px-4 py-2.5 text-[15px] leading-snug whitespace-pre-wrap shadow-sm ${
-                  mine ? "rounded-br-md bg-secondary-600 text-white" : "rounded-bl-md bg-white text-ink ring-1 ring-primary-100"
+                  mine ? "rounded-br-md bg-secondary-600 text-white" : "rounded-bl-md bg-surface text-ink ring-1 ring-primary-100"
                 }`}
               >
                 <p className="break-words">{m.text}</p>
@@ -120,7 +120,7 @@ export function Chat({
                 maxLength={MAX}
                 placeholder={placeholder}
                 aria-label="Your reply"
-                className="w-full resize-none rounded-3xl border border-primary-200 bg-white px-4 py-3 pr-24 text-base text-ink outline-none focus:border-secondary-500 focus:ring-4 focus:ring-secondary-500/15"
+                className="w-full resize-none rounded-3xl border border-primary-200 bg-surface px-4 py-3 pr-24 text-base text-ink outline-none focus:border-secondary-500 focus:ring-4 focus:ring-secondary-500/15"
               />
               <button
                 type="submit"

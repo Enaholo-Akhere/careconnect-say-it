@@ -62,7 +62,7 @@ export function SayItSignIn({ onSignedIn }: { onSignedIn: (s: SayItSession) => v
             placeholder={`e.g. ${thisYear - 22}`}
             value={year}
             onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))}
-            className="w-full rounded-2xl border border-primary-200 bg-white px-4 py-3 text-center text-xl font-bold tracking-widest text-ink outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
+            className="w-full rounded-2xl border border-primary-200 bg-surface px-4 py-3 text-center text-xl font-bold tracking-widest text-ink outline-none focus:border-primary-500 focus:ring-4 focus:ring-primary-100"
             autoFocus
           />
         </label>

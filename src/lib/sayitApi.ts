@@ -30,7 +30,9 @@ export type SenderThread = {
 };
 export type OwnerThread = { id: string; prompt?: string; blocked: boolean; pinned?: boolean; area?: string | null; limit?: Limit; messages: Message[] };
 export type Invites = { joined: number; needed: number; rewardDays: number; rewarded: boolean };
-export type Me = SayItProfile & { unread: number; invites?: Invites };
+/** Times their link was opened: Plus only (null otherwise). */
+export type Visits = { week: number; month: number };
+export type Me = SayItProfile & { unread: number; invites?: Invites; visits?: Visits | null };
 export type Product = { id: "plus7" | "plus30" | "unlock"; label: string; amount: number; days: number };
 export type Prices = { currency: string; products: Product[]; freeMessagesPerSide: number; adultAge: number };
 export type PaymentResult = { product: Product["id"]; status: "paid" | "pending" | "failed"; thread: string | null };
@@ -81,11 +83,21 @@ export const getMe = async () => {
   if (s) setSayItSession({ ...s, profile: { ...s.profile, ...me } });
   return me;
 };
-export const updateMe = async (patch: Partial<Pick<SayItProfile, "handle" | "prompt" | "paused" | "emailAlerts" | "displayName">>) => {
+export const updateMe = async (patch: Partial<Pick<SayItProfile, "handle" | "prompt" | "paused" | "emailAlerts" | "reminders" | "displayName">>) => {
   const profile = await send<SayItProfile>("PATCH", "/sayit/me", patch);
   const s = getSayItSession();
   if (s) setSayItSession({ ...s, profile });
   return profile;
+};
+
+/** Deletes their Say It account for good, then forgets the session here. */
+export const deleteAccount = async () => {
+  await send<{ deleted: boolean }>("DELETE", "/sayit/me", { confirm: "DELETE" });
+  setSayItSession(null);
+};
+/** They shared their link: counted for growth, and it pauses "share your link" reminders. Never blocks the share. */
+export const markShared = (via: "whatsapp" | "copy" | "card") => {
+  if (getSayItSession()) void send("POST", "/sayit/me/shared", { via }).catch(() => undefined);
 };
 
 export const getInbox = (page = 1) => send<Inbox>("GET", `/sayit/inbox?page=${page}`);

@@ -11,7 +11,7 @@ const SHINE = ["#7f52f5", "#feb60d", "#14b8a6"];
 /** The owner ran out of free replies: Say It Plus. */
 export function PlusUpsell({ max, canBuy }: { max: number; canBuy: boolean }) {
   return (
-    <div className="relative overflow-hidden rounded-3xl bg-white p-5 text-center shadow-lg">
+    <div className="relative overflow-hidden rounded-3xl bg-surface p-5 text-center shadow-lg">
       <ShineBorder shineColor={SHINE} borderWidth={2} />
       <p className="text-3xl" aria-hidden>
         ✨
@@ -52,7 +52,7 @@ export function UnlockChat({ chatKey, to, max, price }: { chatKey: string; to: s
 
   return (
     <form
-      className="relative space-y-3 overflow-hidden rounded-3xl bg-white p-5 text-center shadow-lg"
+      className="relative space-y-3 overflow-hidden rounded-3xl bg-surface p-5 text-center shadow-lg"
       onSubmit={(e) => {
         e.preventDefault();
         void pay();

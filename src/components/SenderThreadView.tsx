@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
 import { getSenderThread, replyAsSender, senderPushOff, senderPushOn, type SenderThread } from "@/lib/sayitApi";
-import { noteSentId } from "@/lib/session";
+import { noteSentId, setRef } from "@/lib/session";
 import { usePoll } from "@/lib/usePoll";
 import { Chat } from "./Chat";
 import { UnlockChat } from "./Upgrade";
@@ -33,7 +33,7 @@ export function SenderThreadView() {
 
   if (error && !thread) {
     return (
-      <div className="space-y-4 rounded-[2rem] bg-white p-8 text-center shadow-xl ring-1 ring-primary-100">
+      <div className="space-y-4 rounded-[2rem] bg-surface p-8 text-center shadow-xl ring-1 ring-primary-100">
         <p className="font-bold text-ink">{error}</p>
         <Link href="/" className="inline-block rounded-full bg-secondary-600 px-6 py-3 font-extrabold text-white">
           Go to Say It
@@ -44,7 +44,7 @@ export function SenderThreadView() {
   if (!thread) return <p className="py-20 text-center text-ink-soft">Opening…</p>;
 
   return (
-    <div className="space-y-4 rounded-[2rem] bg-white p-5 shadow-xl ring-1 ring-primary-100 sm:p-7">
+    <div className="space-y-4 rounded-[2rem] bg-surface p-5 shadow-xl ring-1 ring-primary-100 sm:p-7">
       <div className="text-center">
         <p className="text-xs font-bold tracking-widest text-ink-soft uppercase">Anonymous conversation with</p>
         <h1 className="text-2xl font-black text-ink">{thread.to} 💌</h1>
@@ -80,9 +80,17 @@ export function SenderThreadView() {
         />
       )}
       <p className="text-center text-xs text-ink-soft">They can&apos;t see who you are. Anyone with this page&apos;s address can read it, so keep it to yourself.</p>
-      <Link href="/inbox" className="block rounded-full bg-secondary-600 px-6 py-3.5 text-center font-extrabold text-white">
-        Get your own link 💌
-      </Link>
+      <div className="space-y-2 rounded-3xl bg-primary-50 p-4 text-center">
+        <p className="text-sm font-bold text-ink">Want kind words too? Get your own link in seconds.</p>
+        <Link
+          href="/inbox"
+          // Credits this friend if they go on to make their own link.
+          onClick={() => thread.handle && setRef(thread.handle)}
+          className="block rounded-full bg-secondary-600 px-6 py-3.5 text-center font-extrabold text-white"
+        >
+          Get your own link 💌
+        </Link>
+      </div>
     </div>
   );
 }

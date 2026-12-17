@@ -9,6 +9,8 @@ export type SayItProfile = {
   prompt: string;
   paused: boolean;
   emailAlerts: boolean;
+  /** Reminders to share the link and before Plus ends. */
+  reminders?: boolean;
   link: string;
   /** Say It Plus: active until `until`; `canBuy` is false under 18. */
   plus?: { active: boolean; until: string | null; canBuy: boolean };

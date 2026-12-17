@@ -12,7 +12,7 @@ export function StartedConversations() {
   }, []);
   if (!sent.length) return null;
   return (
-    <section aria-labelledby="sent-title" className="space-y-3 rounded-[2rem] bg-white p-6 shadow-lg ring-1 ring-primary-100">
+    <section aria-labelledby="sent-title" className="space-y-3 rounded-[2rem] bg-surface p-6 shadow-lg ring-1 ring-primary-100">
       <h2 id="sent-title" className="text-lg font-black text-ink">
         Conversations you started
       </h2>

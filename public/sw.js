@@ -11,6 +11,10 @@ self.addEventListener("push", (event) => {
   } catch {
     data = {};
   }
+  // Unread count on the app icon, where the phone supports it.
+  if (typeof data.badge === "number" && self.navigator.setAppBadge) {
+    (data.badge > 0 ? self.navigator.setAppBadge(data.badge) : self.navigator.clearAppBadge()).catch(() => undefined);
+  }
   event.waitUntil(
     self.registration.showNotification(data.title || "Say It 💌", {
       // Never the message itself: phones are often shared.

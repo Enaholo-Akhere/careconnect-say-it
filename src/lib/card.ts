@@ -4,6 +4,9 @@ export const CARD_THEMES = [
   { id: "sunset", name: "Sunset", plus: true, heart: "🧡", stops: ["#ff7a59", "#e8457c", "#7b2ff7"] },
   { id: "ocean", name: "Ocean", plus: true, heart: "💙", stops: ["#00b4d8", "#0077b6", "#03045e"] },
   { id: "midnight", name: "Midnight gold", plus: true, heart: "💛", stops: ["#1f1c2c", "#3a2f5b", "#8a6d1f"] },
+  { id: "rose", name: "Rose", plus: true, heart: "🩷", stops: ["#f0568f", "#b8236a", "#5e1a8a"] },
+  { id: "forest", name: "Forest", plus: true, heart: "💚", stops: ["#2f9e5b", "#1b6b45", "#0b3d2e"] },
+  { id: "aurora", name: "Aurora", plus: true, heart: "🩵", stops: ["#2bb39a", "#185a9d", "#5b2a86"] },
 ] as const;
 
 /** 1080×1920: the size of a WhatsApp Status. */
