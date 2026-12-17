@@ -2,17 +2,45 @@ import { ApiError, post, request } from "@/lib/api";
 import { getSayItSession, setSayItSession, type SayItProfile, type SayItSession } from "./session";
 
 export type Message = { id: string; from: "sender" | "owner"; text: string; at: string };
-export type PublicProfile = { handle: string; displayName: string; prompt: string; paused: boolean; prompts: string[] };
-export type InboxThread = { id: string; prompt?: string; lastText?: string; lastFrom?: "sender" | "owner"; lastMessageAt: string; unread: number };
+export type PublicProfile = { handle: string; displayName: string; prompt: string; paused: boolean; prompts: string[]; areaNotice?: string };
+/** Messages written by each side; free chats allow `max` each unless `unlimited`. */
+export type Limit = { unlimited: boolean; max: number; sender: number; owner: number };
+export type InboxThread = {
+  id: string;
+  prompt?: string;
+  lastText?: string;
+  lastFrom?: "sender" | "owner";
+  lastMessageAt: string;
+  unread: number;
+  pinned?: boolean;
+  /** "Lagos, Nigeria": Plus only. */
+  area?: string | null;
+};
 export type Inbox = { threads: InboxThread[]; total: number; page: number; pages: number };
-export type SenderThread = { to: string; handle?: string; prompt?: string; open: boolean; messages: Message[] };
-export type OwnerThread = { id: string; prompt?: string; blocked: boolean; messages: Message[] };
+export type SenderThread = {
+  to: string;
+  handle?: string;
+  prompt?: string;
+  open: boolean;
+  messages: Message[];
+  limit?: Limit | null;
+  unlockPrice?: number;
+};
+export type OwnerThread = { id: string; prompt?: string; blocked: boolean; pinned?: boolean; area?: string | null; limit?: Limit; messages: Message[] };
+export type Invites = { joined: number; needed: number; rewardDays: number; rewarded: boolean };
+export type Me = SayItProfile & { unread: number; invites?: Invites };
+export type Product = { id: "plus7" | "plus30" | "unlock"; label: string; amount: number; days: number };
+export type Prices = { currency: string; products: Product[]; freeMessagesPerSide: number; adultAge: number };
+export type PaymentResult = { product: Product["id"]; status: "paid" | "pending" | "failed"; thread: string | null };
+
+/** "₦1,500" */
+export const naira = (n: number) => `₦${n.toLocaleString("en-NG")}`;
 
 type SignInResponse = { token: string; data: { name: string; email: string }; profile: SayItProfile };
 
 /** Signs in with Google. A first sign-in answers 428 until a birth year is sent. */
-export const signInWithGoogle = async (credential: string, birthYear?: number): Promise<SayItSession> => {
-  const r = await post<SignInResponse>("/sayit/auth/google", { credential, birthYear });
+export const signInWithGoogle = async (credential: string, birthYear?: number, ref?: string): Promise<SayItSession> => {
+  const r = await post<SignInResponse>("/sayit/auth/google", { credential, birthYear, ref });
   const session = { token: r.token, name: r.data.name, email: r.data.email, profile: r.profile };
   setSayItSession(session);
   return session;
@@ -45,7 +73,12 @@ const send = <T,>(method: string, path: string, data?: unknown) =>
     request<{ data: T }>(path, { method, body: data === undefined ? undefined : JSON.stringify(data) }, token).then((r) => r.data),
   );
 
-export const getMe = () => send<SayItProfile & { unread: number }>("GET", "/sayit/me");
+export const getMe = async () => {
+  const me = await send<Me>("GET", "/sayit/me");
+  const s = getSayItSession();
+  if (s) setSayItSession({ ...s, profile: { ...s.profile, ...me } });
+  return me;
+};
 export const updateMe = async (patch: Partial<Pick<SayItProfile, "handle" | "prompt" | "paused" | "emailAlerts" | "displayName">>) => {
   const profile = await send<SayItProfile>("PATCH", "/sayit/me", patch);
   const s = getSayItSession();
@@ -59,6 +92,17 @@ export const replyAsOwner = (id: string, text: string) => send<Message>("POST", 
 export const deleteThread = (id: string) => send<void>("DELETE", `/sayit/inbox/${id}`);
 export const blockThread = (id: string) => send<void>("POST", `/sayit/inbox/${id}/block`);
 export const reportThread = (id: string, reason?: string) => send<void>("POST", `/sayit/inbox/${id}/report`, { reason });
+export const pinThread = (id: string, pinned: boolean) => send<{ pinned: boolean }>("POST", `/sayit/inbox/${id}/pin`, { pinned });
+
+// Say It Plus and chat unlocks: each returns Flutterwave's checkout link.
+export const getPrices = () => request<{ data: Prices }>("/sayit/plus/prices").then((r) => r.data);
+export const startPlusCheckout = (plan: "plus7" | "plus30") => send<{ link: string; txRef: string }>("POST", "/sayit/plus/checkout", { plan });
+export const startUnlockCheckout = (key: string, email: string) =>
+  post<{ data: { link: string; txRef: string } }>(`/sayit/t/${encodeURIComponent(key)}/unlock`, { email }).then((r) => r.data);
+export const verifyPayment = (transactionId: string, txRef: string) =>
+  request<{ data: PaymentResult }>(
+    `/sayit/pay/verify?transaction_id=${encodeURIComponent(transactionId)}&tx_ref=${encodeURIComponent(txRef)}`,
+  ).then((r) => r.data);
 
 // Anonymous senders
 export const getPublicProfile = (handle: string) =>

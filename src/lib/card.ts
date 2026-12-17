@@ -1,3 +1,11 @@
+/** Card colours. Classic is free; the rest come with Say It Plus. */
+export const CARD_THEMES = [
+  { id: "classic", name: "Classic", plus: false, heart: "💜", stops: ["#7f52f5", "#3f61c9", "#0b6f67"] },
+  { id: "sunset", name: "Sunset", plus: true, heart: "🧡", stops: ["#ff7a59", "#e8457c", "#7b2ff7"] },
+  { id: "ocean", name: "Ocean", plus: true, heart: "💙", stops: ["#00b4d8", "#0077b6", "#03045e"] },
+  { id: "midnight", name: "Midnight gold", plus: true, heart: "💛", stops: ["#1f1c2c", "#3a2f5b", "#8a6d1f"] },
+] as const;
+
 /** 1080×1920: the size of a WhatsApp Status. */
 export const CARD_W = 1080;
 export const CARD_H = 1920;
@@ -24,7 +32,9 @@ const MAIN_HOST = MAIN_SITE_URL.replace(/^https?:\/\//, "");
 
 export const sayItLink = (handle: string) => `${SITE_URL}/${handle}`;
 
-type CardInput = { message: string; reply?: string; prompt?: string; handle: string; tip: string; fontFamily: string };
+type CardInput = {
+  /** A CARD_THEMES id; the premium ones need Say It Plus. */
+  theme?: string; message: string; reply?: string; prompt?: string; handle: string; tip: string; fontFamily: string };
 
 /** Splits text into lines that fit `width`, breaking very long words too. */
 const wrap = (g: CanvasRenderingContext2D, text: string, width: number) => {
@@ -87,11 +97,10 @@ export async function drawSayItCard(canvas: HTMLCanvasElement, input: CardInput)
   g.textAlign = "center";
   g.textBaseline = "middle";
 
-  // Background: CareConnect purple into teal, with a warm glow behind the message.
+  // Background: the theme's gradient, with a warm glow behind the message.
+  const theme = CARD_THEMES.find((t) => t.id === input.theme) ?? CARD_THEMES[0];
   const bg = g.createLinearGradient(0, 0, CARD_W, CARD_H);
-  bg.addColorStop(0, "#7f52f5");
-  bg.addColorStop(0.5, "#3f61c9");
-  bg.addColorStop(1, "#0b6f67");
+  theme.stops.forEach((c, i) => bg.addColorStop(i / (theme.stops.length - 1), c));
   g.fillStyle = bg;
   g.fillRect(0, 0, CARD_W, CARD_H);
   const glow = g.createRadialGradient(540, 760, 60, 540, 760, 700);
@@ -112,7 +121,7 @@ export async function drawSayItCard(canvas: HTMLCanvasElement, input: CardInput)
     g.translate(x, y);
     g.rotate(r);
     g.font = `${s}px ${EMOJI_FONT}`;
-    g.fillText("💜", 0, 0);
+    g.fillText(theme.heart, 0, 0);
     g.restore();
   }
 

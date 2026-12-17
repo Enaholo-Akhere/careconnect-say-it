@@ -5,7 +5,7 @@ import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { ApiError } from "@/lib/api";
 import { getPublicProfile, sendAnonymous, type PublicProfile } from "@/lib/sayitApi";
-import { rememberSent } from "@/lib/session";
+import { rememberSent, setRef } from "@/lib/session";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { ShimmerButton } from "@/components/ui/shimmer-button";
 
@@ -85,7 +85,11 @@ export function SendForm() {
             Follow the conversation
           </Link>
           <ShimmerButton
-            onClick={() => router.push("/inbox")}
+            onClick={() => {
+              // Credits this friend if they go on to make their own link.
+              setRef(profile.handle);
+              router.push("/inbox");
+            }}
             background="linear-gradient(135deg,#7f52f5,#0b6f67)"
             className="w-full py-4 text-base font-extrabold"
           >
@@ -179,6 +183,7 @@ export function SendForm() {
               Your name is never shown. For safety, CareConnect records the IP address and approximate location of each message; only our
               safety team can see them, and they&apos;re deleted after 90 days. For ages 15+.
             </p>
+            {profile.areaNotice && <p className="text-center text-xs font-bold text-ink-soft">📍 {profile.areaNotice}</p>}
           </form>
         )}
       </div>

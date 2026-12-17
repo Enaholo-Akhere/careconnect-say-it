@@ -4,8 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ApiError } from "@/lib/api";
 import {
-  blockThread, deleteThread, getInbox, getMe, getThread, replyAsOwner, reportThread, signOut, updateMe,
-  type InboxThread, type Message, type OwnerThread,
+  blockThread, deleteThread, getInbox, getMe, getThread, pinThread, replyAsOwner, reportThread, signOut, updateMe,
+  type InboxThread, type Invites, type Message, type OwnerThread,
 } from "@/lib/sayitApi";
 import { getSayItSession, type SayItProfile, type SayItSession } from "@/lib/session";
 import { PROMPTS } from "@/lib/prompts";
@@ -13,6 +13,7 @@ import { usePoll } from "@/lib/usePoll";
 import { sayItLink, whatsappLinkFor } from "@/lib/card";
 import { BlurFade } from "@/components/ui/blur-fade";
 import { Chat } from "./Chat";
+import { PlusUpsell } from "./Upgrade";
 import { CardPanel } from "./CardPanel";
 import { SayItSignIn } from "./SayItSignIn";
 
@@ -65,6 +66,7 @@ export function InboxApp() {
 
 function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: () => void }) {
   const [profile, setProfile] = useState<SayItProfile>(session.profile);
+  const [invites, setInvites] = useState<Invites | null>(null);
   const [threads, setThreads] = useState<InboxThread[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [openId, setOpenId] = useState<string | null>(null);
@@ -75,6 +77,7 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
     try {
       const [me, box] = await Promise.all([getMe(), getInbox()]);
       setProfile(me);
+      setInvites(me.invites ?? null);
       setThreads(box.threads);
       setError(null);
     } catch (e) {
@@ -104,6 +107,8 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
       <ThreadView
         id={openId}
         handle={profile.handle}
+        plus={Boolean(profile.plus?.active)}
+        canBuy={profile.plus?.canBuy ?? false}
         onBack={() => {
           setOpenId(null);
           void load();
@@ -120,6 +125,11 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
             <div>
               <p className="text-xs font-bold tracking-widest text-white/70 uppercase">Your Say It link</p>
               <h1 className="mt-1 text-2xl font-black">Hi {profile.displayName} 👋</h1>
+              {profile.plus?.active && profile.plus.until && (
+                <p className="mt-2 w-fit rounded-full bg-accent px-3 py-1 text-xs font-black text-ink">
+                  ✨ Plus until {new Date(profile.plus.until).toLocaleDateString(undefined, { day: "numeric", month: "short" })}
+                </p>
+              )}
             </div>
             <button type="button" onClick={() => setSettings((s) => !s)} className="rounded-full bg-white/15 px-3 py-2 text-sm font-bold" aria-expanded={settings}>
               ⚙️ Settings
@@ -144,6 +154,39 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
       </BlurFade>
 
       {settings && <Settings profile={profile} onSaved={setProfile} onSignOut={onSignOut} />}
+
+      {!profile.plus?.active && profile.plus?.canBuy && (
+        <Link
+          href="/plus"
+          className="flex items-center gap-3 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-accent/60 transition hover:ring-accent"
+        >
+          <span className="text-2xl" aria-hidden>
+            ✨
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-black text-ink">Say It Plus</span>
+            <span className="block text-sm text-ink-soft">Unlimited replies, approximate area, card themes</span>
+          </span>
+          <span className="font-black text-secondary-600">→</span>
+        </Link>
+      )}
+
+      {invites && !invites.rewarded && profile.plus?.canBuy && (
+        <section className="rounded-3xl bg-white p-4 shadow-sm ring-1 ring-primary-100" aria-label="Invite friends">
+          <p className="font-black text-ink">
+            🎁 Invite {invites.needed} friends, get {invites.rewardDays} days of Plus free
+          </p>
+          <p className="mt-1 text-sm text-ink-soft">When friends tap “Get your own link” on your page and sign up, they count.</p>
+          <div className="mt-3 flex items-center gap-3">
+            <div className="h-2.5 flex-1 overflow-hidden rounded-full bg-primary-100" role="progressbar" aria-valuemin={0} aria-valuemax={invites.needed} aria-valuenow={Math.min(invites.joined, invites.needed)}>
+              <div className="h-full rounded-full bg-secondary-600 transition-all" style={{ width: `${(Math.min(invites.joined, invites.needed) / invites.needed) * 100}%` }} />
+            </div>
+            <span className="text-sm font-black text-ink">
+              {Math.min(invites.joined, invites.needed)} of {invites.needed}
+            </span>
+          </div>
+        </section>
+      )}
 
       <section aria-labelledby="inbox-title" className="space-y-3">
         <h2 id="inbox-title" className="px-1 text-lg font-black text-ink">
@@ -177,11 +220,15 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
                     {t.unread ? "💌" : "✉️"}
                   </span>
                   <span className="min-w-0 flex-1">
-                    {t.prompt && <span className="block truncate text-xs font-bold text-secondary-600">{t.prompt}</span>}
+                    <span className="flex items-center gap-1.5">
+                      {t.pinned && <span aria-label="Pinned">📌</span>}
+                      {t.prompt && <span className="truncate text-xs font-bold text-secondary-600">{t.prompt}</span>}
+                    </span>
                     <span className={`block truncate ${t.unread ? "font-black text-ink" : "text-ink-soft"}`}>
                       {t.lastFrom === "owner" ? "You: " : ""}
                       {t.lastText}
                     </span>
+                    {t.area && <span className="mt-0.5 block truncate text-xs font-bold text-primary-700">≈ {t.area}</span>}
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <span className="text-xs text-ink-soft">{ago(t.lastMessageAt)}</span>
@@ -201,7 +248,7 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
   );
 }
 
-function ThreadView({ id, handle, onBack }: { id: string; handle: string; onBack: () => void }) {
+function ThreadView({ id, handle, plus, canBuy, onBack }: { id: string; handle: string; plus: boolean; canBuy: boolean; onBack: () => void }) {
   const [thread, setThread] = useState<OwnerThread | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [card, setCard] = useState<Message | null>(null);
@@ -239,6 +286,16 @@ function ThreadView({ id, handle, onBack }: { id: string; handle: string; onBack
   };
   const firstFromSender = thread?.messages.find((m) => m.from === "sender");
 
+  const togglePin = async () => {
+    if (!thread) return;
+    try {
+      const r = await pinThread(id, !thread.pinned);
+      setThread({ ...thread, pinned: r.pinned });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Couldn't pin this.");
+    }
+  };
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -253,6 +310,27 @@ function ThreadView({ id, handle, onBack }: { id: string; handle: string; onBack
       </div>
 
       {thread?.prompt && <p className="text-center text-sm font-bold text-secondary-600">“{thread.prompt}”</p>}
+      {thread && (
+        <div className="flex flex-wrap items-center justify-center gap-2 text-xs font-bold">
+          {thread.area ? (
+            <span className="rounded-full bg-primary-100 px-3 py-1.5 text-primary-700" title="Estimated from their internet connection. Can be wrong.">
+              📍 ≈ {thread.area}
+            </span>
+          ) : (
+            !plus &&
+            canBuy && (
+              <Link href="/plus" className="rounded-full bg-primary-50 px-3 py-1.5 text-ink-soft">
+                📍 See the approximate area with Plus
+              </Link>
+            )
+          )}
+          {plus && (
+            <button type="button" onClick={togglePin} className="rounded-full bg-primary-50 px-3 py-1.5 text-ink" aria-pressed={Boolean(thread.pinned)}>
+              {thread.pinned ? "📌 Pinned" : "📌 Pin"}
+            </button>
+          )}
+        </div>
+      )}
       {error && (
         <p className="rounded-2xl bg-red-50 px-4 py-3 text-sm text-red-700" role="alert">
           {error}
@@ -269,6 +347,9 @@ function ThreadView({ id, handle, onBack }: { id: string; handle: string; onBack
             await load();
           }}
           onPick={setCard}
+          quota={thread.limit && !thread.limit.unlimited ? { used: thread.limit.owner, max: thread.limit.max } : null}
+          onLimit={() => void load()}
+          locked={thread.limit && <PlusUpsell max={thread.limit.max} canBuy={canBuy} />}
         />
       ) : (
         !error && <p className="py-8 text-center text-ink-soft">Opening…</p>
@@ -314,7 +395,7 @@ function ThreadView({ id, handle, onBack }: { id: string; handle: string; onBack
       )}
 
       {card && thread && (
-        <CardPanel message={card.text} reply={replyFor(card)} prompt={thread.prompt} handle={handle} onClose={() => setCard(null)} />
+        <CardPanel message={card.text} reply={replyFor(card)} prompt={thread.prompt} handle={handle} plus={plus} onClose={() => setCard(null)} />
       )}
     </div>
   );

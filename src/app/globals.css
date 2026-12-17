@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:is(.dark *));
+
 /* CareConnect brand (same scale as Frontend/src/index.css). 600 is the brand color. */
 @theme {
   --color-primary-50: #effaf8;
@@ -45,7 +47,19 @@
     transform: translateZ(0) rotate(360deg);
     }
   }
-}
+  --animate-shine: shine var(--duration) infinite linear
+;
+  @keyframes shine {
+  0% {
+    background-position: 0% 0%;
+    }
+  50% {
+    background-position: 100% 100%;
+    }
+  to {
+    background-position: 0% 0%;
+    }
+  }}
 
 html {
   -webkit-tap-highlight-color: transparent;

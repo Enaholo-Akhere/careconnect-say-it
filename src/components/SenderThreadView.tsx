@@ -6,6 +6,7 @@ import { useParams } from "next/navigation";
 import { getSenderThread, replyAsSender, type SenderThread } from "@/lib/sayitApi";
 import { usePoll } from "@/lib/usePoll";
 import { Chat } from "./Chat";
+import { UnlockChat } from "./Upgrade";
 
 /** The sender's side of a conversation, opened with their secret key. */
 export function SenderThreadView() {
@@ -54,6 +55,13 @@ export function SenderThreadView() {
             await replyAsSender(key, text);
             await load();
           }}
+          quota={thread.limit && !thread.limit.unlimited ? { used: thread.limit.sender, max: thread.limit.max } : null}
+          onLimit={() => void load()}
+          locked={
+            thread.limit && (
+              <UnlockChat chatKey={key} to={thread.to} max={thread.limit.max} price={thread.unlockPrice ?? 200} />
+            )
+          }
         />
       ) : (
         <p className="rounded-2xl bg-primary-50 px-4 py-4 text-center text-ink-soft">This conversation has been closed.</p>

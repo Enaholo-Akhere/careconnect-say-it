@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from "react";
 import { ShimmerButton } from "@/components/ui/shimmer-button";
+import Link from "next/link";
 import { randomTip } from "@/lib/healthTips";
+import { CARD_THEMES } from "@/lib/card";
 
 /** Preview of a message as a WhatsApp Status card, with share and download. */
 export function CardPanel({
@@ -10,14 +12,18 @@ export function CardPanel({
   reply,
   prompt,
   handle,
+  plus = false,
   onClose,
 }: {
   message: string;
   reply?: string;
   prompt?: string;
   handle: string;
+  /** Say It Plus unlocks the premium themes. */
+  plus?: boolean;
   onClose: () => void;
 }) {
+  const [theme, setTheme] = useState<string>("classic");
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [tip, setTip] = useState<string>(() => randomTip());
   const [withReply, setWithReply] = useState(Boolean(reply));
@@ -36,6 +42,7 @@ export function CardPanel({
         prompt,
         handle,
         tip,
+        theme,
         fontFamily: getComputedStyle(document.body).fontFamily,
       });
       if (!live) return;
@@ -45,7 +52,7 @@ export function CardPanel({
     return () => {
       live = false;
     };
-  }, [message, reply, withReply, prompt, handle, tip]);
+  }, [message, reply, withReply, prompt, handle, tip, theme]);
 
   const share = async () => {
     if (!canvasRef.current) return;
@@ -79,6 +86,39 @@ export function CardPanel({
             aria-label="Card preview"
           />
         </div>
+        <div className="flex items-center justify-center gap-2" role="radiogroup" aria-label="Card theme">
+          {CARD_THEMES.map((t) => {
+            const lockedTheme = t.plus && !plus;
+            return (
+              <button
+                key={t.id}
+                type="button"
+                role="radio"
+                aria-checked={theme === t.id}
+                aria-label={lockedTheme ? `${t.name} (Say It Plus)` : t.name}
+                title={lockedTheme ? `${t.name}: Say It Plus` : t.name}
+                disabled={lockedTheme}
+                onClick={() => setTheme(t.id)}
+                className={`relative size-10 rounded-full ring-offset-2 transition ${theme === t.id ? "ring-2 ring-secondary-600" : ""} ${lockedTheme ? "opacity-45" : ""}`}
+                style={{ background: `linear-gradient(135deg, ${t.stops.join(", ")})` }}
+              >
+                {lockedTheme && (
+                  <span className="absolute -right-1 -bottom-1 text-xs" aria-hidden>
+                    🔒
+                  </span>
+                )}
+              </button>
+            );
+          })}
+        </div>
+        {!plus && (
+          <p className="text-center text-xs text-ink-soft">
+            More themes with{" "}
+            <Link href="/plus" className="font-bold text-secondary-600">
+              Say It Plus
+            </Link>
+          </p>
+        )}
         <div className="flex flex-wrap items-center justify-center gap-2 text-sm">
           {reply && (
             <label className="flex items-center gap-2 rounded-full bg-primary-50 px-3 py-2 font-bold text-ink">

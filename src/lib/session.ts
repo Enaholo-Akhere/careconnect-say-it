@@ -10,11 +10,13 @@ export type SayItProfile = {
   paused: boolean;
   emailAlerts: boolean;
   link: string;
+  /** Say It Plus: active until `until`; `canBuy` is false under 18. */
+  plus?: { active: boolean; until: string | null; canBuy: boolean };
 };
 export type SayItSession = { token: string; name: string; email: string; profile: SayItProfile };
 export type SentThread = { key: string; to: string; handle: string; preview: string; at: number };
 
-const KEYS = { session: "sayit:session", sent: "sayit:sent" } as const;
+const KEYS = { session: "sayit:session", sent: "sayit:sent", ref: "sayit:ref", pending: "sayit:pending" } as const;
 
 const read = <T,>(key: string): T | null => {
   try {
@@ -39,3 +41,11 @@ export const setSayItSession = (s: SayItSession | null) => write(KEYS.session, s
 export const getSent = () => read<SentThread[]>(KEYS.sent) ?? [];
 export const rememberSent = (t: SentThread) => write(KEYS.sent, [t, ...getSent().filter((x) => x.key !== t.key)].slice(0, 50));
 export const forgetSent = (key: string) => write(KEYS.sent, getSent().filter((x) => x.key !== key));
+
+/** The friend whose send page they came from: credited if they make their own link. */
+export const getRef = () => read<string>(KEYS.ref);
+export const setRef = (handle: string | null) => write(KEYS.ref, handle);
+
+/** A sender's unlock in progress: where to go back after paying (the key never goes to the payment site). */
+export const getPendingUnlock = () => read<{ key: string; txRef: string }>(KEYS.pending);
+export const setPendingUnlock = (p: { key: string; txRef: string } | null) => write(KEYS.pending, p);

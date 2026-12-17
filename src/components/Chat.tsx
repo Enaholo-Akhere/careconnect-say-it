@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { ApiError } from "@/lib/api";
 import type { Message } from "@/lib/sayitApi";
 
 const MAX = 500;
@@ -23,6 +24,9 @@ export function Chat({
   disabled,
   placeholder = "Write something kind…",
   onPick,
+  quota,
+  locked,
+  onLimit,
 }: {
   messages: Message[];
   me: "sender" | "owner";
@@ -30,6 +34,12 @@ export function Chat({
   disabled?: string | null;
   placeholder?: string;
   onPick?: (m: Message) => void;
+  /** Free chats: how many of my `max` messages I've written. Omit when unlimited. */
+  quota?: { used: number; max: number } | null;
+  /** Shown instead of the reply box once I'm out of messages. */
+  locked?: ReactNode;
+  /** The server said I'm out of messages (402): reload to show `locked`. */
+  onLimit?: () => void;
 }) {
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -49,7 +59,8 @@ export function Chat({
       await onSend(t);
       setText("");
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Couldn't send. Please try again.");
+      if (e instanceof ApiError && e.status === 402 && onLimit) onLimit();
+      else setError(e instanceof Error ? e.message : "Couldn't send. Please try again.");
     } finally {
       setBusy(false);
     }
@@ -88,6 +99,8 @@ export function Chat({
       {onSend &&
         (disabled ? (
           <p className="rounded-2xl bg-primary-50 px-4 py-3 text-center text-sm text-ink-soft">{disabled}</p>
+        ) : quota && quota.used >= quota.max && locked ? (
+          locked
         ) : (
           <form
             className="space-y-2"
@@ -119,7 +132,12 @@ export function Chat({
             </div>
             <div className="flex justify-between px-2 text-xs text-ink-soft">
               <span role="alert" className="text-red-600">
-                {error}
+                {error ||
+                  (quota && (
+                    <span className="font-bold text-ink-soft">
+                      Free chat: {quota.used} of {quota.max} messages sent
+                    </span>
+                  ))}
               </span>
               <span>
                 {text.length}/{MAX}

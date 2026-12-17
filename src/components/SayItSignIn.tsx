@@ -4,6 +4,7 @@ import { useState } from "react";
 import { GoogleButton } from "@/components/GoogleButton";
 import { ApiError } from "@/lib/api";
 import { signInWithGoogle } from "@/lib/sayitApi";
+import { getRef, setRef } from "@/lib/session";
 import type { SayItSession } from "@/lib/session";
 
 const NOTICE = "By continuing you'll get CareConnect health tips by email. Unsubscribe anytime.";
@@ -24,7 +25,9 @@ export function SayItSignIn({ onSignedIn }: { onSignedIn: (s: SayItSession) => v
     setBusy(true);
     setError(null);
     try {
-      onSignedIn(await signInWithGoogle(cred, birthYear));
+      const session = await signInWithGoogle(cred, birthYear, getRef() ?? undefined);
+      setRef(null);
+      onSignedIn(session);
     } catch (e) {
       if (e instanceof ApiError && e.status === 428) setCredential(cred);
       else {
