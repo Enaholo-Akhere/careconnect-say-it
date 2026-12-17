@@ -18,7 +18,7 @@ self.addEventListener("push", (event) => {
       tag: data.tag || "sayit",
       renotify: true,
       icon: "/icon-192.png",
-      badge: "/icon-192.png",
+      badge: "/badge-72.png",
       data: { url: data.url || "/inbox" },
     }),
   );
