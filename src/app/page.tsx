@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { BRAND, SITE_HOST } from "@/lib/site";
 import { StartedConversations } from "@/components/StartedConversations";
+import { OpenChatFromNotification } from "@/components/OpenChatFromNotification";
 
 const description =
   "Get your own link and let friends send you kind, anonymous messages. Reply in a private chat and share your favourites to WhatsApp Status. Free, by CareConnect.";
@@ -24,6 +25,7 @@ const STEPS = [
 export default function Page() {
   return (
     <div className="space-y-8">
+      <OpenChatFromNotification />
       <section className="space-y-5 pt-4 text-center">
         <p className="mx-auto w-fit rounded-full bg-secondary-500/15 px-4 py-1.5 text-xs font-black tracking-widest text-secondary-600 uppercase">
           Free · Anonymous · Kind words only

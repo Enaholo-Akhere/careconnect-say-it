@@ -3,10 +3,12 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { getSenderThread, replyAsSender, type SenderThread } from "@/lib/sayitApi";
+import { getSenderThread, replyAsSender, senderPushOff, senderPushOn, type SenderThread } from "@/lib/sayitApi";
+import { noteSentId } from "@/lib/session";
 import { usePoll } from "@/lib/usePoll";
 import { Chat } from "./Chat";
 import { UnlockChat } from "./Upgrade";
+import { NotifyButton } from "./NotifyButton";
 
 /** The sender's side of a conversation, opened with their secret key. */
 export function SenderThreadView() {
@@ -16,7 +18,9 @@ export function SenderThreadView() {
 
   const load = useCallback(async () => {
     try {
-      setThread(await getSenderThread(key));
+      const t = await getSenderThread(key);
+      setThread(t);
+      if (t.id) noteSentId(key, t.id);
       setError(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "Couldn't open this conversation.");
@@ -65,6 +69,15 @@ export function SenderThreadView() {
         />
       ) : (
         <p className="rounded-2xl bg-primary-50 px-4 py-4 text-center text-ink-soft">This conversation has been closed.</p>
+      )}
+      {thread.open && thread.id && (
+        <NotifyButton
+          id={key}
+          look="chip"
+          label="Tell me when they reply"
+          on={(sub) => senderPushOn(key, sub)}
+          off={(endpoint) => senderPushOff(key, endpoint)}
+        />
       )}
       <p className="text-center text-xs text-ink-soft">They can&apos;t see who you are. Anyone with this page&apos;s address can read it, so keep it to yourself.</p>
       <Link href="/inbox" className="block rounded-full bg-secondary-600 px-6 py-3.5 text-center font-extrabold text-white">

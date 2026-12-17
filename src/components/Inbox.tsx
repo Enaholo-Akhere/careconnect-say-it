@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { ApiError } from "@/lib/api";
 import {
-  blockThread, deleteThread, getInbox, getMe, getThread, pinThread, replyAsOwner, reportThread, signOut, updateMe,
+  blockThread, deleteThread, getInbox, getMe, getThread, ownerPushOff, ownerPushOn, pinThread, replyAsOwner, reportThread, signOut, updateMe,
   type InboxThread, type Invites, type Message, type OwnerThread,
 } from "@/lib/sayitApi";
 import { getSayItSession, type SayItProfile, type SayItSession } from "@/lib/session";
@@ -16,6 +16,8 @@ import { Chat } from "./Chat";
 import { PlusUpsell } from "./Upgrade";
 import { CardPanel } from "./CardPanel";
 import { SayItSignIn } from "./SayItSignIn";
+import { NotifyButton } from "./NotifyButton";
+import { currentEndpoint, pushBlocker, pushFlag, setPushFlag } from "@/lib/push";
 
 const ago = (iso: string) => {
   const s = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 1000));
@@ -56,7 +58,13 @@ export function InboxApp() {
   return (
     <SignedIn
       session={session}
-      onSignOut={() => {
+      onSignOut={async () => {
+        // This device stops getting this account's notifications.
+        if (pushFlag("owner")) {
+          const endpoint = await currentEndpoint().catch(() => null);
+          if (endpoint) await ownerPushOff(endpoint).catch(() => undefined);
+          setPushFlag("owner", false);
+        }
         signOut();
         setSession(null);
       }}
@@ -72,6 +80,12 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
   const [openId, setOpenId] = useState<string | null>(null);
   const [settings, setSettings] = useState(false);
   const [copied, setCopied] = useState(false);
+  // Offer notifications in the inbox until they're on (or this device can't).
+  const [askPush, setAskPush] = useState(false);
+  useEffect(() => {
+    const b = pushBlocker();
+    setAskPush(b !== "unsupported" && b !== "denied" && !pushFlag("owner")); // eslint-disable-line react-hooks/set-state-in-effect -- browser-only
+  }, []);
 
   const load = useCallback(async () => {
     try {
@@ -90,6 +104,15 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
     void load(); // eslint-disable-line react-hooks/set-state-in-effect -- first load
   }, [load]);
   usePoll(load, 10_000, !openId);
+
+  // A message notification opens /inbox?t=<id>: go straight to that chat.
+  useEffect(() => {
+    const id = new URLSearchParams(window.location.search).get("t");
+    if (id && /^[a-f0-9]{24}$/i.test(id)) {
+      setOpenId(id); // eslint-disable-line react-hooks/set-state-in-effect -- read the address once
+      window.history.replaceState(null, "", "/inbox");
+    }
+  }, []);
 
   const link = sayItLink(profile.handle);
   const copy = async () => {
@@ -169,6 +192,13 @@ function SignedIn({ session, onSignOut }: { session: SayItSession; onSignOut: ()
           </span>
           <span className="font-black text-secondary-600">→</span>
         </Link>
+      )}
+
+      {askPush && !settings && (
+        <section className="space-y-2 rounded-3xl bg-white p-4 shadow-sm ring-1 ring-primary-100" aria-label="Notifications">
+          <NotifyButton id="owner" label="🔔 Notify me when messages arrive" on={ownerPushOn} off={ownerPushOff} />
+          <p className="text-xs text-ink-soft">We never show the message or who sent it in the notification.</p>
+        </section>
       )}
 
       {invites && !invites.rewarded && profile.plus?.canBuy && (
@@ -459,6 +489,7 @@ function Settings({ profile, onSaved, onSignOut }: { profile: SayItProfile; onSa
       </label>
       <Toggle label="Receive new messages" checked={!profile.paused} onChange={(v) => save({ paused: !v })} />
       <Toggle label="Email me when messages arrive" checked={profile.emailAlerts} onChange={(v) => save({ emailAlerts: v })} />
+      <NotifyButton id="owner" label="Notify me on this device" on={ownerPushOn} off={ownerPushOff} />
       {msg && (
         <p className={`text-sm ${msg.ok ? "text-primary-700" : "text-red-600"}`} role="status">
           {msg.text}

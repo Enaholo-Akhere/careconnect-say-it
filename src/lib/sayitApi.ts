@@ -18,6 +18,8 @@ export type InboxThread = {
 };
 export type Inbox = { threads: InboxThread[]; total: number; page: number; pages: number };
 export type SenderThread = {
+  /** The conversation's id: lets a notification find this chat's key on the device. */
+  id?: string;
   to: string;
   handle?: string;
   prompt?: string;
@@ -93,6 +95,12 @@ export const deleteThread = (id: string) => send<void>("DELETE", `/sayit/inbox/$
 export const blockThread = (id: string) => send<void>("POST", `/sayit/inbox/${id}/block`);
 export const reportThread = (id: string, reason?: string) => send<void>("POST", `/sayit/inbox/${id}/report`, { reason });
 export const pinThread = (id: string, pinned: boolean) => send<{ pinned: boolean }>("POST", `/sayit/inbox/${id}/pin`, { pinned });
+
+// Notifications on this device: the owner's new messages, or replies in one conversation.
+export const ownerPushOn = (sub: PushSubscriptionJSON) => send<{ on: boolean }>("POST", "/sayit/push", sub);
+export const ownerPushOff = (endpoint: string) => send<{ on: boolean }>("POST", "/sayit/push/off", { endpoint });
+export const senderPushOn = (key: string, sub: PushSubscriptionJSON) => post(`/sayit/t/${encodeURIComponent(key)}/push`, sub);
+export const senderPushOff = (key: string, endpoint: string) => post(`/sayit/t/${encodeURIComponent(key)}/push/off`, { endpoint });
 
 // Say It Plus and chat unlocks: each returns Flutterwave's checkout link.
 export const getPrices = () => request<{ data: Prices }>("/sayit/plus/prices").then((r) => r.data);
